@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureAuth – Demo Dashboard</title>
+  <style>
+    :root{
+      --bg: #0b1020; --card:#121a33; --muted:#1b2547; --text:#e9edf7; --sub:#aab6e3; --ok:#2ecc71; --err:#e74c3c; --warn:#f1c40f; --accent:#5b8cff;
+    }
+    [data-theme="light"]{
+      --bg:#f5f7ff; --card:#ffffff; --muted:#ebeffb; --text:#1a2340; --sub:#4a5a8a; --ok:#1e9d57; --err:#d63b2b; --warn:#c29a00; --accent:#3b6cff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial}
+    .wrap{max-width:1100px;margin:28px auto;padding:0 16px}
+    .nav{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7f9fff 60%,#b8c7ff); box-shadow:0 8px 24px rgba(91,140,255,.4)}
+    h1{margin:0;font-size:20px;letter-spacing:.3px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{padding:10px 14px;border-radius:12px;background:var(--muted);cursor:pointer;border:1px solid rgba(255,255,255,.06); transition:.2s}
+    .tab[aria-selected="true"]{background:var(--accent);color:white; box-shadow:0 6px 20px rgba(91,140,255,.4)}
+
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px; box-shadow:0 10px 30px rgba(0,0,0,.18)}
+    .grid{display:grid;gap:18px}
+    .g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media (max-width:900px){.g-2{grid-template-columns:1fr}}
+
+    label{display:block;margin:10px 0 6px;color:var(--sub);font-size:14px}
+    input, textarea, select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:var(--muted);color:var(--text)}
+    textarea{min-height:140px;resize:vertical}
+    .row{display:flex;gap:10px;align-items:center}
+    .btn{padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:var(--muted);color:var(--text);cursor:pointer; transition:.2s}
+    .btn.primary{background:var(--accent); color:white; box-shadow:0 6px 18px rgba(91,140,255,.35)}
+    .btn.ghost{background:transparent}
+    .btn:disabled{opacity:.6; cursor:not-allowed}
+    .kbd{background:var(--muted);padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);font-variant-numeric:tabular-nums}
+
+    .code{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--muted); padding:12px;border-radius:12px; border:1px solid rgba(255,255,255,.1); overflow:auto}
+    .pill{padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(255,255,255,.12);display:inline-flex;align-items:center;gap:6px}
+    .pill.ok{background:color-mix(in oklab, var(--ok) 15%, transparent)}
+    .pill.err{background:color-mix(in oklab, var(--err) 15%, transparent)}
+    .pill.warn{background:color-mix(in oklab, var(--warn) 15%, transparent)}
+
+    .table{width:100%;border-collapse:separate;border-spacing:0 10px}
+    .table th{color:var(--sub);font-weight:600;text-align:left;padding:0 10px}
+    .table td{background:var(--muted);padding:12px 10px;border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06)}
+    .table tr td:first-child{border-left:1px solid rgba(255,255,255,.06);border-top-left-radius:10px;border-bottom-left-radius:10px}
+    .table tr td:last-child{border-right:1px solid rgba(255,255,255,.06);border-top-right-radius:10px;border-bottom-right-radius:10px}
+
+    .footer{opacity:.7; font-size:13px; margin-top:24px}
+    .toggle{display:flex;align-items:center;gap:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>SecureAuth • Demo Dashboard</h1>
+      </div>
+      <div class="toggle">
+        <span class="pill">Theme</span>
+        <button class="btn" id="themeBtn" title="Toggle theme">Dark</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin:18px 0 10px">
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" role="tab" aria-selected="true" data-tab="demo">Demo Login</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="logs">Logs</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="policy">Policy</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="about">About</button>
+      </div>
+      <div style="margin-left:auto" class="pill">MFA: TOTP • 30s window</div>
+    </div>
+
+    <!-- Demo -->
+    <section id="pane-demo" class="grid g-2">
+      <div class="card">
+        <h3 style="margin:0 0 8px">Step 1 — Primary Authentication</h3>
+        <p class="sub" style="margin:0 0 14px;color:var(--sub)">This simulates the OS password/SSH key check handled by PAM/sshd.</p>
+        <label>Username</label>
+        <input id="u" placeholder="alice" />
+        <label>Password</label>
+        <input id="p" type="password" placeholder="••••••••" />
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="btnPrimary">Verify Primary</button>
+          <span id="primaryStatus" class="pill warn">waiting…</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">Step 2 — TOTP (Second Factor)</h3>
+        <p style="margin:0 0 8px;color:var(--sub)">Use the demo secret below to generate a time‑based code.</p>
+        <div class="row" style="flex-wrap:wrap; gap:12px">
+          <div class="pill">Secret (Base32): <span id="secretShow" class="kbd">JBSWY3DPEHPK3PXP</span></div>
+          <button class="btn" id="genBtn">Generate current code</button>
+          <div class="pill" id="genCode">code: ————</div>
+        </div>
+        <label style="margin-top:14px">Enter 6‑digit TOTP</label>
+        <input id="totp" placeholder="123456" inputmode="numeric" maxlength="6" />
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="btnMFA" disabled>Verify MFA</button>
+          <span id="mfaStatus" class="pill warn">primary not verified</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">Live Result</h3>
+        <pre class="code" id="result">{ "status": "idle" }</pre>
+        <div class="row">
+          <button class="btn" id="resetBtn">Reset</button>
+          <button class="btn" id="failBtn">Simulate Failure x5</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">How this maps to the real project</h3>
+        <ul>
+          <li>Primary factor → handled by PAM stack (password/SSH key).</li>
+          <li>This UI calls a client‑side TOTP like <code>authd</code> would verify server‑side.</li>
+          <li>On success, we append a structured log to the table.</li>
+        </ul>
+        <div class="pill ok">No secrets leave the browser • Demo only</div>
+      </div>
+    </section>
+
+    <!-- Logs -->
+    <section id="pane-logs" class="card" hidden>
+      <div class="row" style="justify-content:space-between; margin-bottom:8px">
+        <h3 style="margin:0">Authentication Logs</h3>
+        <div class="row">
+          <select id="filter">
+            <option value="all">All</option>
+            <option value="OK">Success</option>
+            <option value="ERR">Failure</option>
+          </select>
+          <button class="btn" id="exportBtn">Export JSON</button>
+          <button class="btn ghost" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <table class="table" id="logTable" aria-label="logs">
+        <thead><tr><th>Time</th><th>User</th><th>Service</th><th>Factor</th><th>Status</th><th>Details</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Policy -->
+    <section id="pane-policy" class="grid g-2" hidden>
+      <div class="card">
+        <h3 style="margin:0 0 8px">Policy (demo)</h3>
+        <p style="margin:0 0 10px;color:var(--sub)">This mirrors <code>policy.toml</code> from the real module. Edit and validate.</p>
+        <textarea id="policyBox">[mfa]
+require_groups = ["wheel", "devops"]
+bypass_users   = ["backup", "www-data"]
+lockout_after  = 5
+lockout_window = 900
+emergency_user = "root"</textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="validateBtn">Validate</button>
+          <span id="policyMsg" class="pill">waiting…</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px">Sample PAM line</h3>
+        <pre class="code"># /etc/pam.d/sshd (after primary auth)
+auth required pam_secureauth.so policy=/etc/secureauth/policy.toml socket=/run/secureauth/authd.sock</pre>
+        <h3 style="margin:12px 0 8px">Systemd service</h3>
+        <pre class="code">sudo systemctl enable --now secureauthd</pre>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="pane-about" class="card" hidden>
+      <h3 style="margin:0 0 8px">About this demo</h3>
+      <p>This is a static UI to showcase the authentication flow of the <strong>Secure Authentication Module for Operating Systems</strong>. Use it in your viva/demo video to explain MFA, policy, and logs. It does not connect to PAM or your daemon — it simulates the flow entirely in the browser.</p>
+      <ul>
+        <li>Memory‑safe patterns, rate‑limits, and recent‑code checks exist in the real <code>authd</code>.</li>
+        <li>Use this page alongside terminal footage of <code>ssh</code> login with MFA.</li>
+      </ul>
+    </section>
+
+    <p class="footer">Tip: press <span class="kbd">R</span> to reset, <span class="kbd">L</span> to open logs, <span class="kbd">D</span> for demo code generation.</p>
+  </div>
+
+  <script>
+    // ——— Theme toggle ———
+    const themeBtn = document.getElementById('themeBtn');
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    const savedTheme = localStorage.getItem('secureauth-theme');
+    function applyTheme(mode){
+      document.documentElement.setAttribute('data-theme', mode);
+      themeBtn.textContent = mode === 'light' ? 'Light' : 'Dark';
+      localStorage.setItem('secureauth-theme', mode);
+    }
+    applyTheme(savedTheme || (prefersLight ? 'light' : 'dark'));
+    themeBtn.addEventListener('click', ()=>{
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+    });
+
+    // ——— Tabs ———
+    const tabs = document.querySelectorAll('.tab');
+    const panes = {
+      demo: document.getElementById('pane-demo'),
+      logs: document.getElementById('pane-logs'),
+      policy: document.getElementById('pane-policy'),
+      about: document.getElementById('pane-about')
+    };
+    tabs.forEach(t=>t.addEventListener('click', ()=>{
+      tabs.forEach(x=>x.setAttribute('aria-selected','false'));
+      t.setAttribute('aria-selected','true');
+      Object.values(panes).forEach(p=>p.hidden=true);
+      panes[t.dataset.tab].hidden=false;
+    }));
+
+    // ——— Demo Logic ———
+    const log = [];
+    const tblBody = document.querySelector('#logTable tbody');
+    const filterSel = document.getElementById('filter');
+    const exportBtn = document.getElementById('exportBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function addLog(entry){
+      log.unshift(entry);
+      renderLogs();
+    }
+    function renderLogs(){
+      const f = filterSel.value;
+      tblBody.innerHTML = '';
+      for(const e of log.filter(x=> f==='all' || x.status===f)){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${new Date(e.ts).toLocaleString()}</td>
+                        <td>${e.user}</td>
+                        <td>${e.service}</td>
+                        <td>${e.factor}</td>
+                        <td><span class="pill ${e.status==='OK'?'ok':'err'}">${e.status}</span></td>
+                        <td>${e.details}</td>`;
+        tblBody.appendChild(tr);
+      }
+    }
+    filterSel.addEventListener('change', renderLogs);
+    exportBtn.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(log, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), {href:url, download:'secureauth-logs.json'});
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+    clearBtn.addEventListener('click', ()=>{ log.length = 0; renderLogs(); });
+
+    // ——— Primary auth simulation ———
+    const primaryBtn = document.getElementById('btnPrimary');
+    const primaryStatus = document.getElementById('primaryStatus');
+    let primaryOK = false; let failCount = 0;
+
+    primaryBtn.addEventListener('click', ()=>{
+      const user = document.getElementById('u').value.trim() || 'alice';
+      const pass = document.getElementById('p').value;
+      // Demo rule: any non-empty password passes primary
+      if(pass && pass.length >= 4){
+        primaryOK = true; document.getElementById('btnMFA').disabled = false;
+        primaryStatus.className = 'pill ok'; primaryStatus.textContent = 'primary OK';
+        addLog({ts:Date.now(), user, service:'ssh', factor:'primary', status:'OK', details:'password accepted (demo)'});
+      } else {
+        primaryOK = false; document.getElementById('btnMFA').disabled = true;
+        primaryStatus.className = 'pill err'; primaryStatus.textContent = 'primary failed';
+        addLog({ts:Date.now(), user, service:'ssh', factor:'primary', status:'ERR', details:'empty/short password (demo)'});
+      }
+    });
+
+    // ——— TOTP generation (RFC 6238) using Web Crypto HMAC-SHA1 ———
+    // Base32 decode
+    function base32ToBytes(b32){
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      let bits='', out=[];
+      b32 = b32.toUpperCase().replace(/=+$/,'');
+      for(const c of b32){
+        const val = alphabet.indexOf(c);
+        if(val<0) continue;
+        bits += val.toString(2).padStart(5,'0');
+      }
+      for(let i=0;i+8<=bits.length;i+=8){ out.push(parseInt(bits.slice(i,i+8),2)); }
+      return new Uint8Array(out);
+    }
+    async function hmacSha1(keyBytes, msgBytes){
+      const cryptoKey = await crypto.subtle.importKey('raw', keyBytes, {name:'HMAC', hash:'SHA-1'}, false, ['sign']);
+      const sig = await crypto.subtle.sign('HMAC', cryptoKey, msgBytes);
+      return new Uint8Array(sig);
+    }
+    async function totp(secretB32, time=new Date()){
+      const step = 30; const digits = 6; const t = Math.floor(time.getTime()/1000/step);
+      const buf = new ArrayBuffer(8); const view = new DataView(buf);
+      view.setUint32(0, Math.floor(t/Math.pow(2,32))); view.setUint32(4, t >>> 0);
+      const key = base32ToBytes(secretB32);
+      const mac = await hmacSha1(key, new Uint8Array(buf));
+      const offset = mac[mac.length-1] & 0x0f;
+      const code = ((mac[offset]&0x7f)<<24)|((mac[offset+1]&0xff)<<16)|((mac[offset+2]&0xff)<<8)|(mac[offset+3]&0xff);
+      const otp = (code % 10**digits).toString().padStart(digits,'0');
+      return otp;
+    }
+
+    const secret = 'JBSWY3DPEHPK3PXP';
+    const genBtn = document.getElementById('genBtn');
+    const genCode = document.getElementById('genCode');
+    genBtn.addEventListener('click', async ()=>{
+      try{
+        const code = await totp(secret, new Date());
+        genCode.textContent = 'code: ' + code;
+      }catch(e){ genCode.textContent = 'code: (unsupported in this browser)'; }
+    });
+
+    // ——— MFA verify ———
+    const mfaBtn = document.getElementById('btnMFA');
+    const mfaStatus = document.getElementById('mfaStatus');
+    const result = document.getElementById('result');
+
+    async function verifyMFA(){
+      const user = (document.getElementById('u').value.trim()||'alice').slice(0,64);
+      if(!primaryOK){ mfaStatus.className='pill err'; mfaStatus.textContent='primary not verified'; return; }
+      const codeInput = document.getElementById('totp').value.trim();
+      // accept current/adjacent window
+      let ok=false;
+      for(const w of [-1,0,1]){
+        const t = new Date(Date.now() + w*30_000);
+        const code = await totp(secret, t);
+        if(code === codeInput){ ok=true; break; }
+      }
+      if(ok){
+        mfaStatus.className='pill ok'; mfaStatus.textContent='MFA OK';
+        result.textContent = JSON.stringify({ status:'success', user, factor:'TOTP', ts:new Date().toISOString() }, null, 2);
+        addLog({ts:Date.now(), user, service:'ssh', factor:'MFA', status:'OK', details:'TOTP accepted'});
+        failCount = 0;
+      } else {
+        mfaStatus.className='pill err'; mfaStatus.textContent='wrong code';
+        result.textContent = JSON.stringify({ status:'denied', reason:'wrong TOTP', user, ts:new Date().toISOString() }, null, 2);
+        addLog({ts:Date.now(), user, service:'ssh', factor:'MFA', status:'ERR', details:'wrong TOTP'});
+        failCount++;
+        if(failCount>=5){ alert('Lockout: too many failures (demo)'); }
+      }
+    }
+    mfaBtn.addEventListener('click', ()=>{ verifyMFA(); });
+
+    // ——— Utilities ———
+    document.getElementById('failBtn').addEventListener('click', async ()=>{
+      const user = (document.getElementById('u').value.trim()||'alice');
+      for(let i=0;i<5;i++) addLog({ts:Date.now(), user, service:'ssh', factor:'MFA', status:'ERR', details:'bulk fail (demo)'});
+      renderLogs();
+    });
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      primaryOK=false; failCount=0;
+      document.getElementById('btnMFA').disabled = true;
+      primaryStatus.className='pill warn'; primaryStatus.textContent='waiting…';
+      mfaStatus.className='pill warn'; mfaStatus.textContent='primary not verified';
+      result.textContent = '{ "status": "idle" }';
+      document.getElementById('u').value=''; document.getElementById('p').value=''; document.getElementById('totp').value='';
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if(e.key==='R' || e.key==='r') document.getElementById('resetBtn').click();
+      if(e.key==='L' || e.key==='l') document.querySelector('[data-tab="logs"]').click();
+      if(e.key==='D' || e.key==='d') document.getElementById('genBtn').click();
+    });
+
+    // Policy validation (very light TOML checks for demo)
+    const policyBtn = document.getElementById('validateBtn');
+    const policyMsg = document.getElementById('policyMsg');
+    policyBtn.addEventListener('click', ()=>{
+      const txt = document.getElementById('policyBox').value;
+      const ok = /\[mfa\]/.test(txt) && /require_groups\s*=\s*\[/.test(txt) && /lockout_after\s*=\s*\d+/.test(txt);
+      policyMsg.className = 'pill ' + (ok ? 'ok':'err');
+      policyMsg.textContent = ok ? 'valid policy' : 'invalid: missing keys';
+    });
+
+    // Initial render
+    renderLogs();
+  </script>
+</body>
+</html>
